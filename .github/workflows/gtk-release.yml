@@ -107,8 +107,8 @@ jobs:
           APPIMAGETOOL: /tmp/appimagetool
           LD_LIBRARY_PATH: "${{ env.QT_ROOT_DIR }}/lib"
           QT_PLUGIN_PATH: "${{ env.QT_ROOT_DIR }}/plugins"
-          PATH: "${{ env.QT_ROOT_DIR }}/bin:${{ env.PATH }}"
         run: |
+          export PATH="${QT_ROOT_DIR}/bin:${PATH}"
           chmod +x scripts/package_portable_linux.sh
           ./scripts/package_portable_linux.sh build dist
           ls -lh dist/
