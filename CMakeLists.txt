@@ -331,7 +331,12 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
     set(QT_LIBEXECS_DIR ${QT${QT_VERSION_MAJOR}_INSTALL_PREFIX}/${QT${QT_VERSION_MAJOR}_INSTALL_LIBEXECS})
 endif()
 
-find_package(cmark REQUIRED)
+find_package(cmark QUIET)
+if(NOT cmark_FOUND)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(cmark REQUIRED IMPORTED_TARGET libcmark)
+    add_library(cmark::cmark ALIAS PkgConfig::cmark)
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(PkgConfig REQUIRED)

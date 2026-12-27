@@ -56,6 +56,8 @@ jobs:
             libtomlplusplus-dev \
             zlib1g-dev \
             libgl1-mesa-dev \
+            libopengl-dev \
+            libglx-dev \
             libxkbcommon-dev \
             libdbus-1-dev \
             libwebp-dev \
@@ -79,7 +81,7 @@ jobs:
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="${Qt6_DIR}" \
+            -DCMAKE_PREFIX_PATH="${QT_ROOT_DIR}" \
             -DLauncher_GTK4_UI=ON \
             -DLauncher_BUILD_PLATFORM=linux-gtk4
 
@@ -88,8 +90,8 @@ jobs:
 
       - name: Run unit & GTK smoke tests
         env:
-          LD_LIBRARY_PATH: "${{ env.Qt6_DIR }}/lib"
-          QT_PLUGIN_PATH: "${{ env.Qt6_DIR }}/plugins"
+          LD_LIBRARY_PATH: "${{ env.QT_ROOT_DIR }}/lib"
+          QT_PLUGIN_PATH: "${{ env.QT_ROOT_DIR }}/plugins"
         run: ctest --test-dir build --output-on-failure
 
       - name: Download appimagetool
@@ -101,7 +103,8 @@ jobs:
       - name: Package Portable, Non-Portable & AppImage
         env:
           APPIMAGETOOL: /tmp/appimagetool
-          LD_LIBRARY_PATH: "${{ env.Qt6_DIR }}/lib"
+          LD_LIBRARY_PATH: "${{ env.QT_ROOT_DIR }}/lib"
+          PATH: "${{ env.QT_ROOT_DIR }}/bin:${{ env.PATH }}"
         run: |
           chmod +x scripts/package_portable_linux.sh
           ./scripts/package_portable_linux.sh build dist
