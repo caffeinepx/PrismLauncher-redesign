@@ -39,6 +39,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential \
+            g++-14 \
+            gcc-14 \
             cmake \
             ninja-build \
             pkg-config \
@@ -48,9 +50,10 @@ jobs:
             qt6-base-dev \
             qt6-5compat-dev \
             qt6-networkauth-dev \
-            qt6-svg-dev \
+            libqt6svg6-dev \
             libqt6svg6 \
             qt6-image-formats-plugins \
+            qmake6 \
             libgtk-4-dev \
             libadwaita-1-dev \
             libglib2.0-dev-bin \
@@ -71,6 +74,8 @@ jobs:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: |
           cmake -B build -G Ninja \
+            -DCMAKE_C_COMPILER=gcc-14 \
+            -DCMAKE_CXX_COMPILER=g++-14 \
             -DCMAKE_BUILD_TYPE=Release \
             -DLauncher_GTK4_UI=ON \
             -DLauncher_BUILD_PLATFORM=linux-gtk4
