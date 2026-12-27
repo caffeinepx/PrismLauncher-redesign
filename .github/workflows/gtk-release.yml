@@ -50,6 +50,7 @@ jobs:
             libgtk-4-dev \
             libadwaita-1-dev \
             libglib2.0-dev-bin \
+            librsvg2-common \
             cmark \
             libcmark-dev \
             libarchive-dev \
@@ -72,7 +73,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
-          modules: 'qtnetworkauth qt5compat qtimageformats'
+          modules: 'qtnetworkauth qt5compat qtimageformats qtsvg'
 
       - name: Configure CMake (GTK4 UI)
         env:
@@ -105,6 +106,7 @@ jobs:
         env:
           APPIMAGETOOL: /tmp/appimagetool
           LD_LIBRARY_PATH: "${{ env.QT_ROOT_DIR }}/lib"
+          QT_PLUGIN_PATH: "${{ env.QT_ROOT_DIR }}/plugins"
           PATH: "${{ env.QT_ROOT_DIR }}/bin:${{ env.PATH }}"
         run: |
           chmod +x scripts/package_portable_linux.sh

@@ -106,8 +106,17 @@ EOF
 chmod +x "${STAGE_DIR}/PrismLauncher"
 
 # 3. Minimal headless Qt6 plugins
-QT_PLUGINS="$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null || echo "/usr/lib/qt6/plugins")"
-if [[ ! -d "${QT_PLUGINS}" ]]; then
+QT_PLUGINS=""
+if [[ -n "${QT_PLUGIN_PATH:-}" && -d "${QT_PLUGIN_PATH}" ]]; then
+    QT_PLUGINS="${QT_PLUGIN_PATH}"
+elif [[ -n "${QT_ROOT_DIR:-}" && -d "${QT_ROOT_DIR}/plugins" ]]; then
+    QT_PLUGINS="${QT_ROOT_DIR}/plugins"
+elif command -v qmake6 >/dev/null 2>&1; then
+    QT_PLUGINS="$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+elif command -v qmake >/dev/null 2>&1; then
+    QT_PLUGINS="$(qmake -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+fi
+if [[ -z "${QT_PLUGINS}" || ! -d "${QT_PLUGINS}" ]]; then
     for candidate in /usr/lib/x86_64-linux-gnu/qt6/plugins /usr/lib/aarch64-linux-gnu/qt6/plugins /usr/lib64/qt6/plugins /usr/lib/qt6/plugins; do
         if [[ -d "${candidate}" ]]; then
             QT_PLUGINS="${candidate}"
@@ -115,10 +124,13 @@ if [[ ! -d "${QT_PLUGINS}" ]]; then
         fi
     done
 fi
+echo "==> Using Qt6 plugins from: ${QT_PLUGINS}"
 copy_plugin() {
     local rel="$1"
     if [[ -f "${QT_PLUGINS}/${rel}" ]]; then
         cp -fL "${QT_PLUGINS}/${rel}" "${STAGE_DIR}/plugins/${rel}"
+    else
+        echo "WARNING: Qt plugin not found: ${QT_PLUGINS}/${rel}" >&2
     fi
 }
 copy_plugin "platforms/libqoffscreen.so"
@@ -129,6 +141,10 @@ copy_plugin "imageformats/libqjpeg.so"
 copy_plugin "imageformats/libqwebp.so"
 copy_plugin "imageformats/libqgif.so"
 copy_plugin "imageformats/libqico.so"
+if [[ ! -f "${STAGE_DIR}/plugins/platforms/libqoffscreen.so" ]]; then
+    echo "ERROR: Required Qt plugin platforms/libqoffscreen.so was not bundled." >&2
+    exit 1
+fi
 
 # 4. Bundle Qt6 & Prism-specific non-base shared libraries (keeping host glibc, GTK4, Libadwaita, Wayland, GL/Mesa)
 should_bundle() {
