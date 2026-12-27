@@ -30,6 +30,7 @@
 #include "tasks/Task.h"
 #include "ui/MultiDecorationItemDelegate.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui_bridge/UiCallbacks.h"
 
 ResourceFolderModel::ResourceFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QObject* parent)
     : QAbstractListModel(parent), m_dir(dir), m_instance(instance), m_watcher(this), m_isIndexed(isIndexed)
@@ -265,15 +266,27 @@ void ResourceFolderModel::deleteMetadata(const QModelIndexList& indexes)
 bool ResourceFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAction action)
 {
     if (m_instance != nullptr && m_instance->isRunning()) {
-        auto response =
-            CustomMessageBox::selectable(nullptr, tr("Confirm toggle"),
-                                         tr("If you enable/disable this resource while the game is running it may crash your game.\n"
-                                            "Are you sure you want to do this?"),
-                                         QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                ->exec();
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            PrismUi::MessageRequest req;
+            req.severity = PrismUi::MessageSeverity::Warning;
+            req.title = tr("Confirm toggle");
+            req.text = tr("If you enable/disable this resource while the game is running it may crash your game.\nAre you sure you want to do this?");
+            req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+            req.defaultButton = PrismUi::DialogButton::No;
+            if (ui->showMessage(req).button != PrismUi::DialogButton::Yes) {
+                return false;
+            }
+        } else {
+            auto response =
+                CustomMessageBox::selectable(nullptr, tr("Confirm toggle"),
+                                             tr("If you enable/disable this resource while the game is running it may crash your game.\n"
+                                                "Are you sure you want to do this?"),
+                                             QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                    ->exec();
 
-        if (response != QMessageBox::Yes) {
-            return false;
+            if (response != QMessageBox::Yes) {
+                return false;
+            }
         }
     }
 

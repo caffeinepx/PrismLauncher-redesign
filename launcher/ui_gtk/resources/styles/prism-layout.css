@@ -1,0 +1,342 @@
+/* Prism Launcher GTK4 — Shared Structural Layout CSS (used in both Default & GTK presets) */
+
+.prism-main-header {
+    padding: 12px 16px 8px 16px;
+    min-height: 44px;
+}
+
+.prism-inspector-header {
+    padding: 12px 14px 4px 14px;
+    min-height: 44px;
+}
+
+/* Uniform 36px Pill & Circular Toolbar Controls */
+button.prism-pill-btn {
+    border-radius: 999px;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 12px;
+    margin: 0;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+button.prism-pill-btn.circular {
+    padding: 0;
+    min-width: 36px;
+    min-height: 36px;
+}
+
+menubutton.prism-pill-menu {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+menubutton.prism-pill-menu > button {
+    border-radius: 999px;
+    min-height: 36px;
+    min-width: 48px;
+    padding: 0 11px;
+    margin: 0;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+/* Unified Triple-Icon Toolbar Capsule */
+box.prism-pill-capsule {
+    border-radius: 999px;
+    min-height: 36px;
+    padding: 0 4px;
+    margin: 0;
+}
+
+box.prism-pill-capsule > button,
+box.prism-pill-capsule > togglebutton {
+    border-radius: 999px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0 4px;
+    margin: 2px 1px;
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    transition: background-color 140ms ease;
+}
+
+/* Primary Circular Add Instance Button */
+button.prism-add-btn {
+    border-radius: 999px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    margin: 0;
+    background-color: var(--accent-bg-color);
+    background-image: none;
+    color: var(--accent-fg-color);
+    transition: background-color 140ms ease, transform 120ms ease, box-shadow 160ms ease;
+}
+
+button.prism-add-btn:active {
+    transform: scale(0.95);
+}
+
+/* Instance Group Header */
+button.prism-group-header {
+    padding: 6px 6px 5px 4px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    border-radius: 8px;
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+.prism-group-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.prism-group-chevron {
+    transition: transform 180ms ease;
+}
+
+.prism-group-rule {
+    min-height: 1px;
+    margin-left: 8px;
+}
+
+/* Instance Grid & Tile */
+.prism-instance-scroll {
+    background: transparent;
+}
+
+.prism-instance-flow {
+    padding: 4px 0 10px 0;
+    background: transparent;
+}
+
+.prism-instance-flow > flowboxchild {
+    padding: 6px 4px;
+    border-radius: 14px;
+    background: transparent;
+    outline: none;
+    transition: background-color 140ms ease;
+}
+
+.prism-instance-tile {
+    padding: 4px;
+}
+
+.prism-instance-icon-frame {
+    border-radius: 13px;
+    min-width: 60px;
+    min-height: 60px;
+    transition: transform 140ms ease;
+}
+
+.prism-instance-tile:hover .prism-instance-icon-frame {
+    transform: translateY(-1px);
+}
+
+.prism-instance-label {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 7px;
+    margin-top: 6px;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.prism-running-dot {
+    min-width: 10px;
+    min-height: 10px;
+    border-radius: 999px;
+    background-color: var(--accent-bg-color);
+    border: 2px solid #1e1e20;
+    margin: 2px;
+}
+
+/* Floating Bottom-Left Account Pill */
+.prism-account-overlay {
+    margin: 0 0 16px 18px;
+}
+
+menubutton.prism-account-pill {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+menubutton.prism-account-pill > button {
+    border-radius: 999px;
+    padding: 3px 12px 3px 13px;
+    min-height: 30px;
+    min-width: 96px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+/* Right Inspector Pane */
+.prism-inspector-pane {
+    min-width: 280px;
+}
+
+button.prism-inspector-hero-btn {
+    border-radius: 20px;
+    padding: 6px;
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    transition: background-color 140ms ease, transform 140ms ease;
+}
+
+button.prism-inspector-hero-btn:hover {
+    transform: scale(1.02);
+}
+
+.prism-inspector-title {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-top: 4px;
+}
+
+button.prism-inspector-title-btn {
+    border-radius: 8px;
+    padding: 2px 10px;
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+button.prism-launch-side-btn {
+    border-radius: 999px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    margin: 0;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+menubutton.prism-launch-side-menu {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+menubutton.prism-launch-side-menu > button {
+    border-radius: 999px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    margin: 0;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+button.prism-action-tile {
+    border-radius: 12px;
+    padding: 10px 6px 8px 6px;
+    min-width: 74px;
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    transition: background-color 140ms ease, transform 110ms ease;
+}
+
+button.prism-action-tile:active {
+    transform: scale(0.96);
+}
+
+.prism-action-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    margin-top: 4px;
+}
+
+.prism-meta-box {
+    margin: 8px 20px 18px 20px;
+}
+
+.prism-meta-version {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.prism-meta-line {
+    font-size: 11.5px;
+    font-feature-settings: "tnum" 1;
+}
+
+/* Inline Search Bar */
+.prism-search-entry {
+    border-radius: 999px;
+    min-height: 34px;
+    padding: 0 12px;
+}
+
+/* Interior Windows (Settings, Instance Editor, Browsers) */
+.prism-nav-list {
+    padding: 8px;
+    background: transparent;
+}
+
+.prism-nav-list > row {
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 2px;
+    transition: background-color 130ms ease, color 130ms ease;
+}
+
+.prism-log-view {
+    font-family: monospace;
+    font-size: 12px;
+    padding: 10px;
+}
+
+.prism-badge-pill {
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.prism-card-box {
+    border-radius: 14px;
+    padding: 14px 16px;
+}
+
+.prism-mod-row {
+    padding: 8px 12px;
+    border-radius: 10px;
+}
+
+.prism-news-dot {
+    min-width: 7px;
+    min-height: 7px;
+    border-radius: 999px;
+    background-color: #9be845;
+    margin: 3px 3px 0 0;
+}
+
+.prism-empty-icon-ring {
+    border-radius: 999px;
+    min-width: 68px;
+    min-height: 68px;
+    padding: 16px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+}

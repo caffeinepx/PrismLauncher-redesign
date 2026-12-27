@@ -57,6 +57,7 @@
 #include "minecraft/mod/tasks/LocalModParseTask.h"
 #include "modplatform/ModIndex.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui_bridge/UiCallbacks.h"
 
 ModFolderModel::ModFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QString id, QObject* parent)
     : ResourceFolderModel(QDir(dir), instance, isIndexed, createDir, parent), m_id{ id }
@@ -478,19 +479,39 @@ bool ModFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAc
         }
         message += tr("Do you want to automatically apply these related changes?\nIgnoring them may break the game.");
 
-        auto* box = CustomMessageBox::selectable(nullptr, title, message, QMessageBox::Warning,
-                                                 QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::No);
-        box->button(QMessageBox::No)->setText(noButton);
-        box->button(QMessageBox::Yes)->setText(yesButton);
-        box->setDetailedText(details);
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            PrismUi::MessageRequest req;
+            req.severity = PrismUi::MessageSeverity::Warning;
+            req.title = title;
+            req.text = message;
+            req.detailedText = details;
+            req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No) |
+                          static_cast<int>(PrismUi::DialogButton::Cancel);
+            req.yesLabel = yesButton;
+            req.noLabel = noButton;
+            req.defaultButton = PrismUi::DialogButton::No;
+            auto btn = ui->showMessage(req).button;
+            if (btn == PrismUi::DialogButton::Yes) {
+                toEnable |= requiredToEnable;
+                toDisable |= requiredToDisable;
+            } else if (btn == PrismUi::DialogButton::Cancel) {
+                return false;
+            }
+        } else {
+            auto* box = CustomMessageBox::selectable(nullptr, title, message, QMessageBox::Warning,
+                                                     QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::No);
+            box->button(QMessageBox::No)->setText(noButton);
+            box->button(QMessageBox::Yes)->setText(yesButton);
+            box->setDetailedText(details);
 
-        auto response = box->exec();
+            auto response = box->exec();
 
-        if (response == QMessageBox::Yes) {
-            toEnable |= requiredToEnable;
-            toDisable |= requiredToDisable;
-        } else if (response == QMessageBox::Cancel) {
-            return false;
+            if (response == QMessageBox::Yes) {
+                toEnable |= requiredToEnable;
+                toDisable |= requiredToDisable;
+            } else if (response == QMessageBox::Cancel) {
+                return false;
+            }
         }
     }
 

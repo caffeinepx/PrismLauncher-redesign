@@ -53,6 +53,12 @@ foreach(test ${TEST_NAMES})
     add_test(NAME ${display_name} COMMAND LauncherTests ${test})
 endforeach()
 
+if(Launcher_GTK4_UI)
+    add_executable(GtkUiSmokeTest GtkUiSmokeTest.cpp)
+    target_link_libraries(GtkUiSmokeTest PRIVATE Launcher_gtk_ui Launcher_logic)
+    add_test(NAME GtkUiSmoke COMMAND GtkUiSmokeTest)
+endif()
+
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day
 discover_tests(

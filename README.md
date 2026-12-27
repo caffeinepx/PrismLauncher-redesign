@@ -2,115 +2,70 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">
   <source media="(prefers-color-scheme: light)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo.svg">
-  <img alt="Prism Launcher" src="/program_info/org.prismlauncher.PrismLauncher.logo.svg" width="40%">
+  <img alt="Prism Launcher GTK4" src="/program_info/org.prismlauncher.PrismLauncher.logo.svg" width="36%">
 </picture>
 </p>
 
-<p align="center">
-  Prism Launcher is a custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once.<br />
-  <br />This is a <b>fork</b> of the MultiMC Launcher and is <b>not</b> endorsed by it.
-</p>
-
-## Installation
-
-- All downloads and instructions for Prism Launcher can be found on our [Website](https://prismlauncher.org/download).
-- Last build status can be found in the [GitHub Actions](https://github.com/PrismLauncher/PrismLauncher/actions) tab (this also includes the pull requests status).
+<h1 align="center">Prism Launcher — GTK4 / Libadwaita Redesign</h1>
 
 <p align="center">
-<a href="https://repology.org/project/prismlauncher/versions">
-    <img src="https://repology.org/badge/vertical-allrepos/prismlauncher.svg?columns=3" alt="Packaging status">
-</a>
+  A native <b>GTK4 &amp; Libadwaita</b> Linux GUI fork of Prism Launcher featuring a modern split-pane instance grid, glass inspector, switchable icon packs, and full Prism Launcher backend compatibility.
+  <br /><br />
+  <i>This is an independent community fork of Prism Launcher (itself a fork of MultiMC) and is not affiliated with or endorsed by either project.</i>
 </p>
 
-### Development Builds
+## Previews
 
-Please understand that these builds are not intended for most users. There may be bugs, and other instabilities. You have been warned.
+### GTK Theme (Dark & Transparent GTK Themes)
+![GTK Dark Theme Preview](docs/previews/gtk-dark.jpg)
 
-There are development builds available through:
+### GTK Theme (Light)
+![GTK Light Theme Preview](docs/previews/gtk-light.jpg)
 
-- [GitHub Actions](https://github.com/PrismLauncher/PrismLauncher/actions) (includes builds from pull requests opened by contributors)
-- [nightly.link](https://prismlauncher.org/nightly) (this will always point only to the latest version of develop)
+### ClassicPrism Theme (Dark Glass + Lime)
+![ClassicPrism Theme Preview](docs/previews/classicprism.png)
 
-These have debug information in the binaries, so their file sizes are relatively larger.
+## Highlights
 
-Prebuilt Development builds are provided for **Linux**, **Windows** and **macOS**.
+- **Native GTK4 & Libadwaita UI for Linux**: Respects your desktop window controls, dark/light color scheme, system accent color, and transparent GTK themes out of the box.
+- **Two Built-in Appearance Presets**:
+  - **GTK** *(default)* — pure native GTK4/Libadwaita following your system theme.
+  - **ClassicPrism** — dark frosted glass (with GTK 4.24 Wayland `backdrop-filter` blur & opacity controls) + signature Prism lime accent.
+- **Switchable & Custom Icon Packs**: Ships with **Solar**, **Plumpy**, **MD3 (Material Rounded)**, and **Iconsax** packs (live hot-swappable in Settings → Appearance), plus support for dropping custom white-alpha PNG packs into `iconpacks/`.
+- **Customizable Instance Grid**: Collapsible groups, inline search (`Ctrl+F`), drag-and-drop `.zip`/`.mrpack` import, 3D skin bust account overlay, and a live **Instance Icon Size** slider.
+- **Full Prism Launcher Functionality**: Modrinth & CurseForge modpack and mod/resource/shader browsers, Fabric/NeoForge/Forge/Quilt/LiteLoader installers, Microsoft & Offline accounts, skin manager, console logs, and Linux performance toggles (GameMode, MangoHud, DRI_PRIME).
 
-On Linux, we also offer our own [Flatpak nightly repository](https://github.com/PrismLauncher/flatpak). Most software centers are able to install it by opening [this link](https://flatpak.prismlauncher.org/prismlauncher-nightly.flatpakref).
+## Downloads
 
-## Community & Support
+Prebuilt Linux packages (**Portable `.tar.gz` / `.zip`**, **Non-Portable `.tar.gz`**, and **AppImage**) are published on the [Releases](https://github.com/caffeinepx/PrismLauncher-redesign/releases) page.
 
-Feel free to create a GitHub issue if you find a bug or want to suggest a new feature. We have multiple community spaces where other community members can help you:
+- **Portable**: Extract and run `./PrismLauncher` (stores all data in the extracted folder).
+- **Non-Portable**: Extract and run `./PrismLauncher` (stores data in `~/.local/share/PrismLauncher`).
+- **AppImage**: `chmod +x PrismLauncher-Linux-GTK4-*.AppImage` and run directly.
 
-- **Our Discord server:**
+> **Platform note**: This fork targets **Linux** (`GTK4`, `Libadwaita`, and Qt6's Linux GLib event-loop integration). Windows and macOS are not targeted by the GTK4 frontend.
 
-[![Prism Launcher Discord server](https://discordapp.com/api/guilds/1031648380885147709/widget.png?style=banner3)](https://prismlauncher.org/discord)
+## Building from Source (Linux)
 
-- **Our Matrix space:**
+### Dependencies
+- CMake ≥ 3.22, Ninja, C++23 compiler (GCC 13+ / Clang 17+), JDK 17 (for launcher helper JARs)
+- `gtk4` (≥ 4.14; 4.24+ for native Wayland backdrop blur), `libadwaita-1` (≥ 1.5; 1.6+ for live system accent)
+- `qt6-base`, `qt6-networkauth`, `qt6-svg`, `extra-cmake-modules`, `cmark`, `libarchive`, `qrencode`, `tomlplusplus`, `zlib`
 
-[![Prism Launcher Space](https://img.shields.io/matrix/prismlauncher:matrix.org?style=for-the-badge&label=Matrix%20Space&logo=matrix&color=purple)](https://prismlauncher.org/matrix)
+### Configure, Build & Package
 
-- **Our Subreddit:**
+```bash
+git submodule update --init --recursive
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLauncher_GTK4_UI=ON
+cmake --build build -j"$(nproc)"
+ctest --test-dir build --output-on-failure
 
-[![r/PrismLauncher](https://img.shields.io/reddit/subreddit-subscribers/prismlauncher?style=for-the-badge&logo=reddit)](https://prismlauncher.org/reddit)
+# Optional: build portable, non-portable & AppImage packages into dist/
+./scripts/package_portable_linux.sh build dist
+```
 
-## Translations
+## Credits & License
 
-The translation effort for Prism Launcher is hosted on [Weblate](https://hosted.weblate.org/projects/prismlauncher/launcher/) and information about translating Prism Launcher is available at <https://github.com/PrismLauncher/Translations>.
-
-## Building
-
-If you want to build Prism Launcher yourself, check the [build instructions](https://prismlauncher.org/wiki/development/build-instructions).
-
-## Sponsors & Partners
-
-We thank all the wonderful backers over at Open Collective! Support Prism Launcher by [becoming a backer](https://opencollective.com/prismlauncher).
-
-[![OpenCollective Backers](https://opencollective.com/prismlauncher/backers.svg?width=890&limit=1000)](https://opencollective.com/prismlauncher#backers)
-
-Thanks to JetBrains for providing us a few licenses for all their products, as part of their [Open Source program](https://www.jetbrains.com/opensource/).
-
-<a href="https://jb.gg/OpenSource">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://www.jetbrains.com/company/brand/img/logo_jb_dos_4.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg">
-  <img alt="JetBrains logo" src="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg" width="40%">
-</picture>
-</a>
-
-Thanks to Weblate for hosting our translation efforts.
-
-<a href="https://hosted.weblate.org/engage/prismlauncher/">
-<img src="https://hosted.weblate.org/widgets/prismlauncher/-/open-graph.png" alt="Translation status" width="300" />
-</a>
-
-Thanks to Netlify for providing us their excellent web services, as part of their [Open Source program](https://www.netlify.com/open-source/).
-
-<a href="https://www.netlify.com"> <img src="https://www.netlify.com/v3/img/components/netlify-color-accent.svg" alt="Deploys by Netlify" /> </a>
-
-Thanks to the awesome people over at [MacStadium](https://www.macstadium.com/), for providing M1-Macs for development purposes!
-
-<a href="https://www.macstadium.com"><img src="https://uploads-ssl.webflow.com/5ac3c046c82724970fc60918/5c019d917bba312af7553b49_MacStadium-developerlogo.png" alt="Powered by MacStadium" width="300"></a>
-
-## Forking/Redistributing/Custom builds policy
-
-You are free to fork, redistribute and provide custom builds as long as you follow the terms of the [license](LICENSE) (this is a legal responsibility), and if you made code changes rather than just packaging a custom build, please do the following as a basic courtesy:
-
-- Make it clear that your fork is not Prism Launcher and is not endorsed by or affiliated with the Prism Launcher project (<https://prismlauncher.org>).
-- Go through [CMakeLists.txt](CMakeLists.txt) and change Prism Launcher's API keys to your own or set them to empty strings (`""`) to disable them (this way the program will still compile but the functionality requiring those keys will be disabled).
-
-If you have any questions or want any clarification on the above conditions please make an issue and ask us.
-
-If you are just building Prism Launcher for your distribution, please make sure to set the `Launcher_BUILD_PLATFORM` to a slug representing your distribution. Examples are `archlinux`, `fedora` and `nixpkgs`.
-
-Note that if you build this software without removing the provided API keys in [CMakeLists.txt](CMakeLists.txt) you are accepting the following terms and conditions:
-
-- [Microsoft Identity Platform Terms of Use](https://docs.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use)
-- [CurseForge 3rd Party API Terms and Conditions](https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions)
-
-If you do not agree with these terms and conditions, then remove the associated API keys from the [CMakeLists.txt](CMakeLists.txt) file by setting them to an empty string (`""`).
-
-## License [![https://github.com/PrismLauncher/PrismLauncher/blob/develop/LICENSE](https://img.shields.io/github/license/PrismLauncher/PrismLauncher?label=License&logo=gnu&color=C4282D)](LICENSE)
-
-All launcher code is available under the GPL-3.0-only license.
-
-The logo and related assets are under the CC BY-SA 4.0 license.
+- Built on top of [Prism Launcher](https://prismlauncher.org) and MultiMC.
+- Built-in icon packs (**Solar**, **Plumpy**, **MD3**, **Iconsax**) sourced from Iconify / Icons8 following the [zen-material](https://github.com/zen-browser) white-alpha PNG convention.
+- Licensed under **GPL-3.0-only** ([LICENSE](LICENSE)). Logos and related assets are under CC BY-SA 4.0.

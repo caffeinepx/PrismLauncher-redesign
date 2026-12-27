@@ -39,6 +39,7 @@
 #include <QProcess>
 #include <QtEnvironmentVariables>
 #include "FileSystem.h"
+#include "ui_bridge/UiCallbacks.h"
 
 namespace DesktopServices {
 bool openPath(const QFileInfo& path, bool ensureFolderPathExists)
@@ -64,6 +65,14 @@ bool run(const QString& application, const QStringList& args, const QString& wor
 bool openUrl(const QUrl& url)
 {
     qDebug() << "Opening URL" << url.toString();
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        return ui->openUrl(url);
+    }
+#ifdef Q_OS_LINUX
+    if (qEnvironmentVariable("QT_QPA_PLATFORM") == QStringLiteral("offscreen")) {
+        return QProcess::startDetached(QStringLiteral("xdg-open"), { url.toString() });
+    }
+#endif
     return QDesktopServices::openUrl(url);
 }
 

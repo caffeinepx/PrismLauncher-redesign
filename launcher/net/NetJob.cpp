@@ -44,6 +44,7 @@
 #include "Application.h"
 #include "settings/SettingsObject.h"
 #include "ui/dialogs/NetworkJobFailedDialog.h"
+#include "ui_bridge/UiCallbacks.h"
 #endif
 
 NetJob::NetJob(const QString& jobName, QNetworkAccessManager* network, int maxConcurrent) : ConcurrentTask(jobName), m_network(network)
@@ -180,6 +181,21 @@ void NetJob::emitFailed(QString reason)
 
     if (APPLICATION_DYN && m_askRetry && isOnline()) {
         auto failed = getFailedActions();
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            QList<std::pair<QUrl, QString>> reqs;
+            for (const auto& request : failed) {
+                reqs.append({ request->url(), request->errorString() });
+            }
+            ui->askNetworkRetry(objectName(), m_try, m_done.size(), reqs, [this, reason = std::move(reason)](bool retry) {
+                if (retry) {
+                    m_maxTries++;
+                    executeNextSubTask();
+                } else {
+                    ConcurrentTask::emitFailed(reason);
+                }
+            });
+            return;
+        }
         QWidget* activeWindow = QApplication::activeWindow();
         auto* dialog = new NetworkJobFailedDialog(objectName(), m_try, m_done.size(), failed.size(), activeWindow);
         dialog->setAttribute(Qt::WA_DeleteOnClose);

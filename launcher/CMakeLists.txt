@@ -93,6 +93,10 @@ set(CORE_SOURCES
 
     # Assertion helper
     AssertHelpers.h
+
+    # Toolkit-agnostic UI bridge callbacks
+    ui_bridge/UiCallbacks.h
+    ui_bridge/UiCallbacks.cpp
 )
 if (UNIX AND NOT CYGWIN AND NOT APPLE)
     set(CORE_SOURCES
@@ -1338,17 +1342,103 @@ if(APPLE)
     endif()
 endif()
 
-add_executable(${Launcher_Name} MACOSX_BUNDLE WIN32 main.cpp ${LAUNCHER_RCS})
-target_link_options(${Launcher_Name} PRIVATE
-    # /MANIFEST:NO disables generating a manifest file, we instead provide our own
-    $<$<STREQUAL:${CMAKE_CXX_COMPILER_FRONTEND_VARIANT},MSVC>:/MANIFEST:NO>
-)
+if(Launcher_GTK4_UI)
+    set(GTK_RESOURCE_XML "${CMAKE_CURRENT_SOURCE_DIR}/ui_gtk/resources/prism_gtk.gresource.xml")
+    set(GTK_RESOURCE_C "${CMAKE_CURRENT_BINARY_DIR}/prism_gtk_resources.c")
+    file(GLOB_RECURSE GTK_RESOURCE_DEPS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui_gtk/resources/*")
 
-if(${Launcher_USE_PCH})
-    target_precompile_headers(${Launcher_Name} REUSE_FROM Launcher_logic)
+    add_custom_command(
+        OUTPUT "${GTK_RESOURCE_C}"
+        COMMAND ${GLIB_COMPILE_RESOURCES}
+                --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/ui_gtk/resources
+                --target=${GTK_RESOURCE_C}
+                --generate-source
+                ${GTK_RESOURCE_XML}
+        DEPENDS "${GTK_RESOURCE_XML}" ${GTK_RESOURCE_DEPS}
+        COMMENT "Compiling GTK4 GResources (${GTK_RESOURCE_XML})"
+        VERBATIM
+    )
+
+    set(GTK_UI_SOURCES
+        "${GTK_RESOURCE_C}"
+        ui_gtk/GtkThemeManager.h
+        ui_gtk/GtkThemeManager.cpp
+        ui_gtk/GtkIconPackManager.h
+        ui_gtk/GtkIconPackManager.cpp
+        ui_gtk/GtkImageBridge.h
+        ui_gtk/GtkImageBridge.cpp
+        ui_gtk/GtkLauncherApp.h
+        ui_gtk/GtkLauncherApp.cpp
+        ui_gtk/GtkMainWindow.h
+        ui_gtk/GtkMainWindow.cpp
+        ui_gtk/GtkSettingsWindow.h
+        ui_gtk/GtkSettingsWindow.cpp
+        ui_gtk/GtkInstanceWindow.h
+        ui_gtk/GtkInstanceWindow.cpp
+        ui_gtk/GtkViewLogWindow.h
+        ui_gtk/GtkViewLogWindow.cpp
+        ui_gtk/widgets/GtkHexPlayButton.h
+        ui_gtk/widgets/GtkHexPlayButton.cpp
+        ui_gtk/widgets/GtkAccountOverlay.h
+        ui_gtk/widgets/GtkAccountOverlay.cpp
+        ui_gtk/widgets/GtkInstanceInspector.h
+        ui_gtk/widgets/GtkInstanceInspector.cpp
+        ui_gtk/widgets/GtkInstanceGrid.h
+        ui_gtk/widgets/GtkInstanceGrid.cpp
+        ui_gtk/dialogs/GtkDialogService.h
+        ui_gtk/dialogs/GtkDialogService.cpp
+        ui_gtk/dialogs/GtkAboutDialog.h
+        ui_gtk/dialogs/GtkAboutDialog.cpp
+        ui_gtk/dialogs/GtkNewsDialog.h
+        ui_gtk/dialogs/GtkNewsDialog.cpp
+        ui_gtk/dialogs/GtkIconPickerDialog.h
+        ui_gtk/dialogs/GtkIconPickerDialog.cpp
+        ui_gtk/dialogs/GtkCopyInstanceDialog.h
+        ui_gtk/dialogs/GtkCopyInstanceDialog.cpp
+        ui_gtk/dialogs/GtkCreateShortcutDialog.h
+        ui_gtk/dialogs/GtkCreateShortcutDialog.cpp
+        ui_gtk/dialogs/GtkExportDialog.h
+        ui_gtk/dialogs/GtkExportDialog.cpp
+        ui_gtk/dialogs/GtkMSALoginDialog.h
+        ui_gtk/dialogs/GtkMSALoginDialog.cpp
+        ui_gtk/dialogs/GtkSkinManageDialog.h
+        ui_gtk/dialogs/GtkSkinManageDialog.cpp
+        ui_gtk/dialogs/GtkSetupWizard.h
+        ui_gtk/dialogs/GtkSetupWizard.cpp
+        ui_gtk/dialogs/GtkResourceDownloadDialog.h
+        ui_gtk/dialogs/GtkResourceDownloadDialog.cpp
+        ui_gtk/dialogs/GtkNewInstanceDialog.h
+        ui_gtk/dialogs/GtkNewInstanceDialog.cpp
+    )
+
+    add_library(Launcher_gtk_ui STATIC ${GTK_UI_SOURCES})
+    target_include_directories(Launcher_gtk_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(Launcher_gtk_ui PUBLIC LAUNCHER_GTK4_UI=1)
+    target_link_libraries(Launcher_gtk_ui
+        PUBLIC
+            Launcher_logic
+            PkgConfig::gtk4
+            PkgConfig::libadwaita
+    )
+    if(TARGET PkgConfig::libqrencode)
+        target_link_libraries(Launcher_gtk_ui PRIVATE PkgConfig::libqrencode)
+    endif()
+
+    add_executable(${Launcher_Name} MACOSX_BUNDLE WIN32 main_gtk.cpp ${LAUNCHER_RCS})
+    target_link_libraries(${Launcher_Name} Launcher_gtk_ui Launcher_logic)
+else()
+    add_executable(${Launcher_Name} MACOSX_BUNDLE WIN32 main.cpp ${LAUNCHER_RCS})
+    target_link_options(${Launcher_Name} PRIVATE
+        # /MANIFEST:NO disables generating a manifest file, we instead provide our own
+        $<$<STREQUAL:${CMAKE_CXX_COMPILER_FRONTEND_VARIANT},MSVC>:/MANIFEST:NO>
+    )
+
+    if(${Launcher_USE_PCH})
+        target_precompile_headers(${Launcher_Name} REUSE_FROM Launcher_logic)
+    endif()
+
+    target_link_libraries(${Launcher_Name} Launcher_logic)
 endif()
-
-target_link_libraries(${Launcher_Name} Launcher_logic)
 
 if(DEFINED Launcher_APP_BINARY_NAME)
     set_target_properties(${Launcher_Name} PROPERTIES OUTPUT_NAME "${Launcher_APP_BINARY_NAME}")

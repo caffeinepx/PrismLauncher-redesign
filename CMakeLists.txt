@@ -338,6 +338,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     pkg_check_modules(gamemode IMPORTED_TARGET gamemode)
 
     option(Launcher_ENABLE_GAMEMODE "Enable Feral GameMode support" ${gamemode_FOUND})
+    option(Launcher_GTK4_UI "Build redesigned native GTK4/Libadwaita UI" ON)
+
+    if(Launcher_GTK4_UI)
+        pkg_check_modules(gtk4 REQUIRED IMPORTED_TARGET gtk4>=4.12)
+        pkg_check_modules(libadwaita REQUIRED IMPORTED_TARGET libadwaita-1>=1.5)
+        find_program(GLIB_COMPILE_RESOURCES glib-compile-resources REQUIRED)
+        message(STATUS "GTK4/Libadwaita redesigned UI enabled (GTK ${gtk4_VERSION}, Libadwaita ${libadwaita_VERSION})")
+    endif()
 
     if(Launcher_ENABLE_GAMEMODE AND NOT gamemode_FOUND)
         message(FATAL_ERROR "Launcher_ENABLE_GAMEMODE is enabled, but Feral GameMode was not found")
@@ -348,6 +356,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     else()
         message(STATUS "Feral GameMode support disabled")
     endif()
+else()
+    option(Launcher_GTK4_UI "Build redesigned native GTK4/Libadwaita UI" OFF)
 endif()
 
 # Find libqrencode

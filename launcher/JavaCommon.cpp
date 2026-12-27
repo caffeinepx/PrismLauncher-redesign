@@ -36,6 +36,7 @@
 #include "JavaCommon.h"
 #include "java/JavaUtils.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui_bridge/UiCallbacks.h"
 
 #include <QRegularExpression>
 
@@ -50,7 +51,11 @@ bool JavaCommon::checkJVMArgs(QString jvmargs, QWidget* parent)
             "or \"-Xms\").\n"
             "There are dedicated boxes for these in the settings (Java tab, in the Memory group at the top).\n"
             "This message will be displayed until you remove them from the JVM arguments.");
-        CustomMessageBox::selectable(parent, QObject::tr("JVM arguments warning"), warnStr, QMessageBox::Warning)->exec();
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->showMessage({ PrismUi::MessageSeverity::Warning, QObject::tr("JVM arguments warning"), warnStr });
+        } else {
+            CustomMessageBox::selectable(parent, QObject::tr("JVM arguments warning"), warnStr, QMessageBox::Warning)->exec();
+        }
         return false;
     }
     // block lunacy with passing required version to the JVM
@@ -59,7 +64,11 @@ bool JavaCommon::checkJVMArgs(QString jvmargs, QWidget* parent)
             "You tried to pass required Java version argument to the JVM (using \"-version:xxx\"). This is not safe and will not be "
             "allowed.\n"
             "This message will be displayed until you remove this from the JVM arguments.");
-        CustomMessageBox::selectable(parent, QObject::tr("JVM arguments warning"), warnStr, QMessageBox::Warning)->exec();
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->showMessage({ PrismUi::MessageSeverity::Warning, QObject::tr("JVM arguments warning"), warnStr });
+        } else {
+            CustomMessageBox::selectable(parent, QObject::tr("JVM arguments warning"), warnStr, QMessageBox::Warning)->exec();
+        }
         return false;
     }
     return true;
@@ -78,6 +87,15 @@ void JavaCommon::javaWasOk(QWidget* parent, const JavaChecker::Result& result)
         htmlError.replace('\n', "<br />");
         text += QObject::tr("<br />Warnings:<br /><font color=\"orange\">%1</font>").arg(htmlError);
     }
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Info;
+        req.title = QObject::tr("Java test success");
+        req.text = text;
+        req.modal = false;
+        ui->showMessage(req);
+        return;
+    }
     CustomMessageBox::selectable(parent, QObject::tr("Java test success"), text, QMessageBox::Information)->show();
 }
 
@@ -88,6 +106,15 @@ void JavaCommon::javaArgsWereBad(QWidget* parent, const JavaChecker::Result& res
     htmlError.replace('\n', "<br />");
     text += QObject::tr("The specified Java binary didn't work with the arguments you provided:<br />");
     text += QString("<font color=\"red\">%1</font>").arg(htmlError);
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Warning;
+        req.title = QObject::tr("Java test failure");
+        req.text = text;
+        req.modal = false;
+        ui->showMessage(req);
+        return;
+    }
     CustomMessageBox::selectable(parent, QObject::tr("Java test failure"), text, QMessageBox::Warning)->show();
 }
 
@@ -97,6 +124,15 @@ void JavaCommon::javaBinaryWasBad(QWidget* parent, const JavaChecker::Result& re
     text += QObject::tr(
         "The specified Java binary didn't work.<br />You should press 'Detect', "
         "or set the path to the Java executable.<br />");
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Warning;
+        req.title = QObject::tr("Java test failure");
+        req.text = text;
+        req.modal = false;
+        ui->showMessage(req);
+        return;
+    }
     CustomMessageBox::selectable(parent, QObject::tr("Java test failure"), text, QMessageBox::Warning)->show();
 }
 
@@ -104,6 +140,15 @@ void JavaCommon::javaCheckNotFound(QWidget* parent)
 {
     QString text;
     text += QObject::tr("Java checker library could not be found. Please check your installation.");
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Warning;
+        req.title = QObject::tr("Java test failure");
+        req.text = text;
+        req.modal = false;
+        ui->showMessage(req);
+        return;
+    }
     CustomMessageBox::selectable(parent, QObject::tr("Java test failure"), text, QMessageBox::Warning)->show();
 }
 

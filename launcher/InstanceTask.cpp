@@ -8,11 +8,21 @@
 #include "settings/SettingsObject.h"
 #include "tasks/SequentialTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui_bridge/UiCallbacks.h"
 
 #include <QPushButton>
 
 InstanceNameChange askForChangingInstanceName(QWidget* parent, const QString& oldName, const QString& newName)
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Question;
+        req.title = QObject::tr("Change instance name");
+        req.text = QObject::tr("The instance's name seems to include the old version. Would you like to update it?\n\nOld name: %1\nNew name: %2")
+                       .arg(oldName, newName);
+        req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+        return ui->showMessage(req).button == PrismUi::DialogButton::Yes ? InstanceNameChange::ShouldChange : InstanceNameChange::ShouldKeep;
+    }
     auto* dialog =
         CustomMessageBox::selectable(parent, QObject::tr("Change instance name"),
                                      QObject::tr("The instance's name seems to include the old version. Would you like to update it?\n\n"
@@ -32,6 +42,25 @@ ShouldUpdate askIfShouldUpdate(QWidget* parent, const QString& originalVersionNa
 {
     if (APPLICATION->settings()->get("SkipModpackUpdatePrompt").toBool()) {
         return ShouldUpdate::SkipUpdating;
+    }
+
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Info;
+        req.title = QObject::tr("Similar modpack was found!");
+        req.text = QObject::tr("One or more of your instances are from this same modpack%1. Do you want to create a "
+                               "separate instance, or update the existing one?")
+                       .arg(originalVersionName);
+        req.buttons = static_cast<int>(PrismUi::DialogButton::Custom1) | static_cast<int>(PrismUi::DialogButton::Custom2) |
+                      static_cast<int>(PrismUi::DialogButton::Cancel);
+        req.custom1Label = QObject::tr("Update existing instance");
+        req.custom2Label = QObject::tr("Create new instance");
+        auto btn = ui->showMessage(req).button;
+        if (btn == PrismUi::DialogButton::Custom1)
+            return ShouldUpdate::Update;
+        if (btn == PrismUi::DialogButton::Custom2)
+            return ShouldUpdate::SkipUpdating;
+        return ShouldUpdate::Cancel;
     }
 
     auto* info = CustomMessageBox::selectable(
@@ -101,6 +130,14 @@ void InstanceTask::setOverride(bool override, const QString& instanceIdToOverrid
 
 ShouldDeleteSaves askIfShouldDeleteSaves(QWidget* parent)
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Question;
+        req.title = QObject::tr("Delete Existing Save Files");
+        req.text = QObject::tr("An earlier version of this mod pack installed save files.\nWould you like to remove those existing saves as part of this update?");
+        req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+        return ui->showMessage(req).button == PrismUi::DialogButton::Yes ? ShouldDeleteSaves::Yes : ShouldDeleteSaves::No;
+    }
     auto* dialog = CustomMessageBox::selectable(parent, QObject::tr("Delete Existing Save Files"),
                                                 QObject::tr("An earlier version of this mod pack installed save files.\n"
                                                             "Would you like to remove those existing saves as part of this update?"),
@@ -158,9 +195,18 @@ void InstanceTask::downloadFiles(MinecraftInstance* inst)
             return;
         }
         if (!task->wasSuccessful()) {
-            CustomMessageBox::selectable(QApplication::activeWindow(), tr("Error"),
-                                         tr("Could not download game files: %1").arg(task->failReason()), QMessageBox::Warning)
-                ->show();
+            if (auto* ui = PrismUi::UiCallbacks::instance()) {
+                PrismUi::MessageRequest req;
+                req.severity = PrismUi::MessageSeverity::Warning;
+                req.title = tr("Error");
+                req.text = tr("Could not download game files: %1").arg(task->failReason());
+                req.modal = false;
+                ui->showMessage(req);
+            } else {
+                CustomMessageBox::selectable(QApplication::activeWindow(), tr("Error"),
+                                             tr("Could not download game files: %1").arg(task->failReason()), QMessageBox::Warning)
+                    ->show();
+            }
         }
         emitSucceeded();
     });

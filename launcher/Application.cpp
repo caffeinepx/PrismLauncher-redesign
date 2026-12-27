@@ -42,6 +42,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "ui_bridge/UiCallbacks.h"
 
 #include "DataMigrationTask.h"
 #include "Json.h"
@@ -649,6 +650,18 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ApplicationTheme", QString());
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
+        // Redesigned GTK4/Libadwaita UI preferences
+        m_settings->registerSetting("GtkThemePreset", QStringLiteral("gtk"));
+        m_settings->registerSetting("GtkIconPack", QStringLiteral("solar"));
+        m_settings->registerSetting("GtkEnableBlur", true);
+        m_settings->registerSetting("GtkGlassIntensity", 65);
+        m_settings->registerSetting("GtkSurfaceOpacity", 78);
+        m_settings->registerSetting("GtkInstanceIconSize", 56);
+        m_settings->registerSetting("GtkBlurRadius", 20);
+        m_settings->registerSetting("GtkInspectorOpacity", 74);
+        m_settings->registerSetting("GtkWindowOpacity", 96);
+        m_settings->registerSetting("GtkSetupCompleted", false);
+
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
 
@@ -1226,9 +1239,29 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         installEventFilter(new ToolTipFilter);
     }
 
+    if (PrismUi::UiCallbacks::instance() != nullptr) {
+        m_status = Application::Initialized;
+        return;
+    }
+
     // the setup wizard applies the selected theme itself before it is shown
     if (!createSetupWizard()) {
         m_themeManager->applyCurrentlySelectedTheme(true);
+    }
+    performMainStartupAction();
+}
+
+void Application::startGtkStartup()
+{
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        bool alreadyHasData = (m_instances && m_instances->count() > 0) || (m_accounts && m_accounts->count() > 0);
+        if (!m_settings->get("GtkSetupCompleted").toBool() && !alreadyHasData && m_instanceIdToLaunch.isEmpty()) {
+            m_settings->set("GtkSetupCompleted", true);
+            ui->showMainWindow(false);
+            ui->showSetupWizard();
+            return;
+        }
+        m_settings->set("GtkSetupCompleted", true);
     }
     performMainStartupAction();
 }
@@ -1431,13 +1464,25 @@ void Application::performMainStartupAction()
 
     if (!m_urlsToImport.isEmpty()) {
         qDebug() << "<> Importing from url:" << m_urlsToImport;
-        m_mainWindow->processURLs(m_urlsToImport);
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->processImportUrls(m_urlsToImport);
+        } else if (m_mainWindow) {
+            m_mainWindow->processURLs(m_urlsToImport);
+        }
     }
 }
 
 void Application::showFatalErrorMessage(const QString& title, const QString& content)
 {
     m_status = Application::Failed;
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Critical;
+        req.title = title;
+        req.text = content;
+        ui->showMessage(req);
+        return;
+    }
     auto* dialog = CustomMessageBox::selectable(nullptr, title, content, QMessageBox::Critical);
     dialog->exec();
 }
@@ -1477,6 +1522,10 @@ void Application::messageReceived(const QByteArray& message)
         QString url = received.args["url"];
         if (url.isEmpty()) {
             qWarning() << "Received" << command << "message without a zip path/URL.";
+            return;
+        }
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->processImportUrls({ normalizeImportUrl(url) });
             return;
         }
         if (!m_mainWindow) {
@@ -1562,7 +1611,11 @@ bool Application::launch(MinecraftInstance* instance,
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
     } else if (instance->canLaunch()) {
-        if (instance->window() != nullptr) {
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            if (!ui->saveInstanceWindow(instance)) {
+                return false;
+            }
+        } else if (instance->window() != nullptr) {
             if (!instance->window()->saveAll()) {
                 return false;
             }
@@ -1608,6 +1661,10 @@ bool Application::kill(BaseInstance* instance)
 
 void Application::closeCurrentWindow()
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        ui->closeCurrentWindow();
+        return;
+    }
     if (focusWindow()) {
         focusWindow()->close();
     }
@@ -1660,7 +1717,9 @@ void Application::controllerFinished()
     const bool wasSuccessful = controller->wasSuccessful();
     // on success, do...
     if (wasSuccessful && instance->settings()->get("AutoCloseConsole").toBool()) {
-        if (instance->window() != nullptr) {
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->closeInstanceWindow(instance);
+        } else if (instance->window() != nullptr) {
             QMetaObject::invokeMethod(instance->window(), &QWidget::close, Qt::QueuedConnection);
         }
     }
@@ -1668,7 +1727,7 @@ void Application::controllerFinished()
     subRunningInstance();
 
     // quit when there are no more windows.
-    if (shouldExitNow()) {
+    if (!PrismUi::UiCallbacks::instance() && shouldExitNow()) {
         m_status = wasSuccessful ? Succeeded : Failed;
         exit(wasSuccessful ? 0 : 1);
     }
@@ -1676,6 +1735,11 @@ void Application::controllerFinished()
 
 void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        emit globalSettingsAboutToOpen();
+        ui->showGlobalSettings(openPage);
+        return;
+    }
     if (!m_globalSettingsProvider) {
         return;
     }
@@ -1691,6 +1755,10 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
 
 MainWindow* Application::showMainWindow(bool minimized)
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        ui->showMainWindow(minimized);
+        return nullptr;
+    }
     if (m_mainWindow) {
         m_mainWindow->setWindowState(m_mainWindow->windowState() & ~Qt::WindowMinimized);
         m_mainWindow->raise();
@@ -1719,6 +1787,10 @@ MainWindow* Application::showMainWindow(bool minimized)
 
 ViewLogWindow* Application::showLogWindow()
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        ui->showLogWindow();
+        return nullptr;
+    }
     if (m_viewLogWindow) {
         m_viewLogWindow->setWindowState(m_viewLogWindow->windowState() & ~Qt::WindowMinimized);
         m_viewLogWindow->raise();
@@ -1737,6 +1809,10 @@ ViewLogWindow* Application::showLogWindow()
 InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, const QString& page)
 {
     if (!instance) {
+        return nullptr;
+    }
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        ui->showInstanceWindow(instance, page);
         return nullptr;
     }
     auto id = instance->id();
@@ -1987,6 +2063,11 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
             message = tr("It looks like you used %1 on %2 before. Do you want to migrate your data to the new location of %3?")
                           .arg(name, lastModified, BuildConfig.LAUNCHER_DISPLAYNAME);
         }
+    }
+
+    if (PrismUi::UiCallbacks::instance() != nullptr) {
+        // Skip blocking legacy PolyMC/MultiMC QMessageBox during early headless startup
+        return false;
     }
 
     QMessageBox::StandardButton askMoveDialogue =

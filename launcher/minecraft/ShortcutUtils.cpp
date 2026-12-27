@@ -38,6 +38,7 @@
 #include "ShortcutUtils.h"
 
 #include "FileSystem.h"
+#include "ui_bridge/UiCallbacks.h"
 
 #include <QApplication>
 #include <QFileDialog>
@@ -177,8 +178,10 @@ bool createInstanceShortcutOnDesktop(const Shortcut& shortcut)
     QString shortcutFilePath = FS::PathCombine(desktopDir, FS::RemoveInvalidFilenameChars(shortcut.name));
     if (!createInstanceShortcut(shortcut, shortcutFilePath))
         return false;
-    QMessageBox::information(shortcut.parent, QObject::tr("Create Shortcut"),
-                             QObject::tr("Created a shortcut to this %1 on your desktop!").arg(shortcut.targetString));
+    if (!PrismUi::UiCallbacks::instance()) {
+        QMessageBox::information(shortcut.parent, QObject::tr("Create Shortcut"),
+                                 QObject::tr("Created a shortcut to this %1 on your desktop!").arg(shortcut.targetString));
+    }
     return true;
 }
 
@@ -189,7 +192,12 @@ bool createInstanceShortcutInApplications(const Shortcut& shortcut)
 
     QString applicationsDir = FS::getApplicationsDir();
     if (applicationsDir.isEmpty()) {
-        QMessageBox::critical(shortcut.parent, QObject::tr("Create Shortcut"), QObject::tr("Couldn't find applications folder?!"));
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->showMessage({ PrismUi::MessageSeverity::Critical, QObject::tr("Create Shortcut"),
+                              QObject::tr("Couldn't find applications folder?!") });
+        } else {
+            QMessageBox::critical(shortcut.parent, QObject::tr("Create Shortcut"), QObject::tr("Couldn't find applications folder?!"));
+        }
         return false;
     }
 
@@ -207,8 +215,10 @@ bool createInstanceShortcutInApplications(const Shortcut& shortcut)
     QString shortcutFilePath = FS::PathCombine(applicationsDir, FS::RemoveInvalidFilenameChars(shortcut.name));
     if (!createInstanceShortcut(shortcut, shortcutFilePath))
         return false;
-    QMessageBox::information(shortcut.parent, QObject::tr("Create Shortcut"),
-                             QObject::tr("Created a shortcut to this %1 in your applications folder!").arg(shortcut.targetString));
+    if (!PrismUi::UiCallbacks::instance()) {
+        QMessageBox::information(shortcut.parent, QObject::tr("Create Shortcut"),
+                                 QObject::tr("Created a shortcut to this %1 in your applications folder!").arg(shortcut.targetString));
+    }
     return true;
 }
 
@@ -227,21 +237,31 @@ bool createInstanceShortcutInOther(const Shortcut& shortcut)
 #endif
 
     QString shortcutFilePath = FS::PathCombine(defaultedDir, FS::RemoveInvalidFilenameChars(shortcut.name) + extension);
-    QFileDialog fileDialog;
-    // workaround to make sure the portal file dialog opens in the desktop directory
-    fileDialog.setDirectoryUrl(defaultedDir);
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        auto picked = ui->askSaveFile(QObject::tr("Create Shortcut"), shortcutFilePath, QObject::tr("Desktop Entries"), extension);
+        if (!picked || picked->isEmpty()) {
+            return false;
+        }
+        shortcutFilePath = *picked;
+    } else {
+        QFileDialog fileDialog;
+        // workaround to make sure the portal file dialog opens in the desktop directory
+        fileDialog.setDirectoryUrl(defaultedDir);
 
-    shortcutFilePath = fileDialog.getSaveFileName(shortcut.parent, QObject::tr("Create Shortcut"), shortcutFilePath,
-                                                  QObject::tr("Desktop Entries") + " (*" + extension + ")");
-    if (shortcutFilePath.isEmpty())
-        return false;  // file dialog canceled by user
+        shortcutFilePath = fileDialog.getSaveFileName(shortcut.parent, QObject::tr("Create Shortcut"), shortcutFilePath,
+                                                      QObject::tr("Desktop Entries") + " (*" + extension + ")");
+        if (shortcutFilePath.isEmpty())
+            return false;  // file dialog canceled by user
+    }
 
     if (shortcutFilePath.endsWith(extension))
         shortcutFilePath = shortcutFilePath.mid(0, shortcutFilePath.length() - extension.length());
     if (!createInstanceShortcut(shortcut, shortcutFilePath))
         return false;
-    QMessageBox::information(shortcut.parent, QObject::tr("Create Shortcut"),
-                             QObject::tr("Created a shortcut to this %1!").arg(shortcut.targetString));
+    if (!PrismUi::UiCallbacks::instance()) {
+        QMessageBox::information(shortcut.parent, QObject::tr("Create Shortcut"),
+                                 QObject::tr("Created a shortcut to this %1!").arg(shortcut.targetString));
+    }
     return true;
 }
 

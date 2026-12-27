@@ -41,6 +41,7 @@
 
 #include "InstanceList.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui_bridge/UiCallbacks.h"
 
 QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldName, const QString& newName, QWidget* parent)
 {
@@ -61,38 +62,66 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 
     // Check for conflict
     if (QDir(newRoot).exists()) {
-        QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
-                             QObject::tr("New instance root (%1) already exists. <br />Only the metadata will be renamed.").arg(newRoot));
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->showMessage({ PrismUi::MessageSeverity::Warning, QObject::tr("Cannot rename instance"),
+                              QObject::tr("New instance root (%1) already exists.\nOnly the metadata will be renamed.").arg(newRoot) });
+        } else {
+            QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
+                                 QObject::tr("New instance root (%1) already exists. <br />Only the metadata will be renamed.").arg(newRoot));
+        }
         return QString();
     }
 
     if (instance->isRunning()) {
-        QMessageBox::warning(parent, QObject::tr("Cannot rename instance folder"),
-                             QObject::tr("The instance folder cannot be renamed while the instance is running.\n\n"
-                                         "Only the instance name will be changed. The folder will keep its current name."));
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->showMessage({ PrismUi::MessageSeverity::Warning, QObject::tr("Cannot rename instance folder"),
+                              QObject::tr("The instance folder cannot be renamed while the instance is running.\n\n"
+                                          "Only the instance name will be changed. The folder will keep its current name.") });
+        } else {
+            QMessageBox::warning(parent, QObject::tr("Cannot rename instance folder"),
+                                 QObject::tr("The instance folder cannot be renamed while the instance is running.\n\n"
+                                             "Only the instance name will be changed. The folder will keep its current name."));
+        }
         return QString();
     }
 
     // Ask if we should rename
     if (renamingMode == "AskEverytime") {
-        auto checkBox = new QCheckBox(QObject::tr("&Remember my choice"), parent);
-        auto dialog =
-            CustomMessageBox::selectable(parent, QObject::tr("Rename instance folder"),
-                                         QObject::tr("Would you also like to rename the instance folder?\n\n"
-                                                     "Old name: %1\n"
-                                                     "New name: %2")
-                                             .arg(oldName, newName),
-                                         QMessageBox::Question, QMessageBox::No | QMessageBox::Yes, QMessageBox::NoButton, checkBox);
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            PrismUi::MessageRequest req;
+            req.severity = PrismUi::MessageSeverity::Question;
+            req.title = QObject::tr("Rename instance folder");
+            req.text = QObject::tr("Would you also like to rename the instance folder?\n\nOld name: %1\nNew name: %2").arg(oldName, newName);
+            req.checkBoxText = QObject::tr("Remember my choice");
+            req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+            req.defaultButton = PrismUi::DialogButton::Yes;
+            auto resp = ui->showMessage(req);
+            if (resp.checkBoxChecked) {
+                APPLICATION->settings()->set("InstRenamingMode", resp.button == PrismUi::DialogButton::Yes ? "PhysicalDir" : "MetadataOnly");
+            }
+            if (resp.button != PrismUi::DialogButton::Yes) {
+                return QString();
+            }
+        } else {
+            auto checkBox = new QCheckBox(QObject::tr("&Remember my choice"), parent);
+            auto dialog =
+                CustomMessageBox::selectable(parent, QObject::tr("Rename instance folder"),
+                                             QObject::tr("Would you also like to rename the instance folder?\n\n"
+                                                         "Old name: %1\n"
+                                                         "New name: %2")
+                                                 .arg(oldName, newName),
+                                             QMessageBox::Question, QMessageBox::No | QMessageBox::Yes, QMessageBox::NoButton, checkBox);
 
-        auto res = dialog->exec();
-        if (checkBox->isChecked()) {
-            if (res == QMessageBox::Yes)
-                APPLICATION->settings()->set("InstRenamingMode", "PhysicalDir");
-            else
-                APPLICATION->settings()->set("InstRenamingMode", "MetadataOnly");
+            auto res = dialog->exec();
+            if (checkBox->isChecked()) {
+                if (res == QMessageBox::Yes)
+                    APPLICATION->settings()->set("InstRenamingMode", "PhysicalDir");
+                else
+                    APPLICATION->settings()->set("InstRenamingMode", "MetadataOnly");
+            }
+            if (res == QMessageBox::No)
+                return QString();
         }
-        if (res == QMessageBox::No)
-            return QString();
     }
 
     // Check for linked instances
@@ -101,12 +130,18 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 
     // Now we can confirm that a renaming is happening
     if (!instance->syncInstanceDirName(newRoot)) {
-        QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
-                             QObject::tr("An error occurred when performing the following renaming operation: <br/>"
-                                         " - Old instance root: %1<br/>"
-                                         " - New instance root: %2<br/>"
-                                         "Only the metadata is renamed.")
-                                 .arg(oldRoot, newRoot));
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->showMessage({ PrismUi::MessageSeverity::Warning, QObject::tr("Cannot rename instance"),
+                              QObject::tr("An error occurred renaming folder from %1 to %2.\nOnly the metadata is renamed.")
+                                  .arg(oldRoot, newRoot) });
+        } else {
+            QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
+                                 QObject::tr("An error occurred when performing the following renaming operation: <br/>"
+                                             " - Old instance root: %1<br/>"
+                                             " - New instance root: %2<br/>"
+                                             "Only the metadata is renamed.")
+                                     .arg(oldRoot, newRoot));
+        }
         return QString();
     }
     return newRoot;
@@ -116,6 +151,18 @@ bool checkLinkedInstances(const QString& id, QWidget* parent, const QString& ver
 {
     auto linkedInstances = APPLICATION->instances()->getLinkedInstancesById(id);
     if (!linkedInstances.empty()) {
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            PrismUi::MessageRequest req;
+            req.severity = PrismUi::MessageSeverity::Warning;
+            req.title = QObject::tr("There are linked instances");
+            req.text = QObject::tr("The following instance(s) might reference files in this instance:\n\n%1\n\n%2 it could break the other instance(s).\n\nDo you wish to proceed?",
+                                   nullptr, linkedInstances.count())
+                           .arg(linkedInstances.join("\n"))
+                           .arg(verb);
+            req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+            req.defaultButton = PrismUi::DialogButton::No;
+            return ui->showMessage(req).button == PrismUi::DialogButton::Yes;
+        }
         auto response = CustomMessageBox::selectable(parent, QObject::tr("There are linked instances"),
                                                      QObject::tr("The following instance(s) might reference files in this instance:\n\n"
                                                                  "%1\n\n"

@@ -36,6 +36,7 @@
 
 #include "LaunchController.h"
 #include "Application.h"
+#include "ui_bridge/UiCallbacks.h"
 #include "launch/steps/PrintServers.h"
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AccountList.h"
@@ -94,6 +95,20 @@ void LaunchController::decideAccount()
     }
 
     if (!accounts->anyAccountIsValid()) {
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            PrismUi::MessageRequest req;
+            req.severity = PrismUi::MessageSeverity::Info;
+            req.title = tr("No Accounts");
+            req.text = tr("In order to play Minecraft, you must have at least one Microsoft "
+                          "account which owns Minecraft logged in. "
+                          "Would you like to open the account manager to add an account now?");
+            req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+            req.defaultButton = PrismUi::DialogButton::Yes;
+            if (ui->showMessage(req).button == PrismUi::DialogButton::Yes) {
+                APPLICATION->ShowGlobalSettings(m_parentWidget, "accounts");
+            }
+            return;
+        }
         // Tell the user they need to log in at least one account in order to play.
         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
                                                   tr("In order to play Minecraft, you must have at least one Microsoft "
@@ -112,6 +127,14 @@ void LaunchController::decideAccount()
     }
 
     if (!m_accountToUse && accounts->anyAccountIsValid()) {
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            auto sel = ui->selectAccount(tr("Which account would you like to use?"), true);
+            m_accountToUse = sel.account;
+            if (sel.useAsGlobalDefault && m_accountToUse) {
+                accounts->setDefaultAccount(m_accountToUse);
+            }
+            return;
+        }
         // If no default account is set, ask the user which one to use.
         ProfileSelectDialog selectDialog(tr("Which account would you like to use?"), ProfileSelectDialog::GlobalDefaultCheckbox,
                                          m_parentWidget);
@@ -165,15 +188,15 @@ LaunchDecision LaunchController::decideLaunchMode()
     }
 
     if (state == AccountState::Working) {
-        // refresh is in progress, we need to wait for it to finish to proceed.
-        ProgressDialog progDialog(m_parentWidget);
-        progDialog.showSkipButton();
-
-        // TODO: this relies on tasks' synchronous signal dispatching nature
-        // TODO: meaning currentTask can't complete and become null while this code is running
-        // TODO: this code will produce a race condition when tasks become fully async
         auto task = accountToCheck->currentTask();
-        progDialog.execWithTask(task.get());
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            ui->runTaskWithProgress(task.get(), tr("Refreshing Account"), true);
+        } else {
+            // refresh is in progress, we need to wait for it to finish to proceed.
+            ProgressDialog progDialog(m_parentWidget);
+            progDialog.showSkipButton();
+            progDialog.execWithTask(task.get());
+        }
 
         if (task->getState() == State::AbortedByUser) {
             return LaunchDecision::Abort;
@@ -211,12 +234,22 @@ LaunchDecision LaunchController::decideLaunchMode()
 
 bool LaunchController::askPlayDemo() const
 {
-    QMessageBox box(m_parentWidget);
-    box.setWindowTitle(tr("Play demo?"));
     QString text = m_accountToUse
                        ? tr("This account does not own Minecraft.\nYou need to purchase the game first to play the full version.")
                        : tr("No account was selected for launch.");
     text += tr("\n\nDo you want to play the demo?");
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Warning;
+        req.title = tr("Play demo?");
+        req.text = text;
+        req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::Cancel);
+        req.yesLabel = tr("Play Demo");
+        req.defaultButton = PrismUi::DialogButton::Cancel;
+        return ui->showMessage(req).button == PrismUi::DialogButton::Yes;
+    }
+    QMessageBox box(m_parentWidget);
+    box.setWindowTitle(tr("Play demo?"));
     box.setText(text);
     box.setIcon(QMessageBox::Warning);
     const auto* demoButton = box.addButton(tr("Play Demo"), QMessageBox::ButtonRole::YesRole);
@@ -259,6 +292,19 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
 
     const QString lastOfflinePlayerName = APPLICATION->settings()->get("LastOfflinePlayerName").toString();
     QString usedname = lastOfflinePlayerName.isEmpty() ? playerName : lastOfflinePlayerName;
+
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        auto chosen = ui->askOfflineName(title, message, usedname);
+        if (!chosen) {
+            return {};
+        }
+        usedname = *chosen;
+        APPLICATION->settings()->set("LastOfflinePlayerName", usedname);
+        if (ok != nullptr) {
+            *ok = true;
+        }
+        return usedname;
+    }
 
     ChooseOfflineNameDialog dialog(message, m_parentWidget);
     dialog.setWindowTitle(title);
@@ -311,8 +357,12 @@ void LaunchController::login()
 
     if (m_accountToUse->accountType() != AccountType::Offline) {
         if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {
-            // Now handle setting up a profile name here...
-            if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
+            if (auto* ui = PrismUi::UiCallbacks::instance()) {
+                if (!ui->runProfileSetup(m_accountToUse)) {
+                    emitAborted();
+                    return;
+                }
+            } else if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
                 emitAborted();
                 return;
             }
@@ -337,6 +387,34 @@ void LaunchController::login()
 
 bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account, const QString& reason)
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Warning;
+        req.title = tr("Account refresh failed");
+        req.text = tr("%1. Do you want to reauthenticate this account?").arg(reason);
+        req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+        req.defaultButton = PrismUi::DialogButton::Yes;
+        if (ui->showMessage(req).button == PrismUi::DialogButton::Yes) {
+            auto* accounts = APPLICATION->accounts();
+            const bool isDefault = accounts->defaultAccount() == account;
+            if (account->accountType() == AccountType::MSA) {
+                auto newAccount = ui->runMsaLogin();
+                if (newAccount != nullptr) {
+                    accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
+                    accounts->addAccount(newAccount);
+                    if (isDefault) {
+                        accounts->setDefaultAccount(newAccount);
+                    }
+                    if (m_accountToUse == account) {
+                        m_accountToUse = nullptr;
+                        decideAccount();
+                    }
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
     auto button = QMessageBox::warning(
         m_parentWidget, tr("Account refresh failed"), tr("%1. Do you want to reauthenticate this account?").arg(reason),
         QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No, QMessageBox::StandardButton::Yes);
@@ -372,7 +450,15 @@ void LaunchController::launchInstance()
     Q_ASSERT(m_session.get() != nullptr);
 
     if (!m_instance->reloadSettings()) {
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
+        if (auto* ui = PrismUi::UiCallbacks::instance()) {
+            PrismUi::MessageRequest req;
+            req.severity = PrismUi::MessageSeverity::Critical;
+            req.title = tr("Error!");
+            req.text = tr("Couldn't load the instance profile.");
+            ui->showMessage(req);
+        } else {
+            QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
+        }
         emitFailed(tr("Couldn't load the instance profile."));
         return;
     }
@@ -480,6 +566,11 @@ void LaunchController::onFailed(QString reason)
 
 void LaunchController::onProgressRequested(Task* task) const
 {
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        m_launcher->proceed();
+        ui->runTaskWithProgress(task, tr("Preparing Launch"), true);
+        return;
+    }
     ProgressDialog progDialog(m_parentWidget);
     progDialog.showSkipButton();
     m_launcher->proceed();
@@ -492,6 +583,19 @@ bool LaunchController::abort()
         return true;
     }
     if (!m_launcher->canAbort()) {
+        return false;
+    }
+    if (auto* ui = PrismUi::UiCallbacks::instance()) {
+        PrismUi::MessageRequest req;
+        req.severity = PrismUi::MessageSeverity::Question;
+        req.title = tr("Kill Minecraft?");
+        req.text = tr("This can cause the instance to get corrupted and should only be used if Minecraft is frozen for some reason");
+        req.buttons = static_cast<int>(PrismUi::DialogButton::Yes) | static_cast<int>(PrismUi::DialogButton::No);
+        req.yesLabel = tr("Kill");
+        req.defaultButton = PrismUi::DialogButton::Yes;
+        if (ui->showMessage(req).button == PrismUi::DialogButton::Yes) {
+            return m_launcher->abort();
+        }
         return false;
     }
     auto response = CustomMessageBox::selectable(m_parentWidget, tr("Kill Minecraft?"),

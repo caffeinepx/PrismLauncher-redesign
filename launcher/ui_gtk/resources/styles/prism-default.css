@@ -1,0 +1,366 @@
+/* Prism Launcher GTK4 — Default Theme (Reference Dark Glass + Prism Lime #9be845) */
+
+:root {
+    --accent-bg-color: #9be845;
+    --accent-fg-color: #131c08;
+    --accent-color: #9be845;
+    --destructive-bg-color: #e55353;
+    --destructive-fg-color: #ffffff;
+    --destructive-color: #f06565;
+    --window-bg-color: #1e1e20;
+    --window-fg-color: #f2f4f7;
+    --view-bg-color: #1a1a1c;
+    --view-fg-color: #f2f4f7;
+    --headerbar-bg-color: transparent;
+    --headerbar-backdrop-color: transparent;
+    --headerbar-shade-color: transparent;
+    --sidebar-bg-color: #15171d;
+    --sidebar-backdrop-color: #15171d;
+    --card-bg-color: rgba(255, 255, 255, 0.055);
+    --card-fg-color: #f2f4f7;
+    --dialog-bg-color: #202126;
+    --dialog-fg-color: #f2f4f7;
+    --popover-bg-color: #23252b;
+    --popover-fg-color: #f2f4f7;
+}
+
+@define-color accent_bg_color #9be845;
+@define-color accent_fg_color #131c08;
+@define-color accent_color #9be845;
+@define-color destructive_bg_color #e55353;
+@define-color destructive_color #f06565;
+@define-color window_bg_color #1e1e20;
+@define-color window_fg_color #f2f4f7;
+@define-color view_bg_color #1a1a1c;
+@define-color view_fg_color #f2f4f7;
+@define-color headerbar_bg_color transparent;
+@define-color headerbar_backdrop_color transparent;
+@define-color headerbar_shade_color transparent;
+@define-color sidebar_bg_color #15171d;
+@define-color sidebar_backdrop_color #15171d;
+@define-color card_bg_color rgba(255, 255, 255, 0.055);
+@define-color card_fg_color #f2f4f7;
+@define-color dialog_bg_color #202126;
+@define-color dialog_fg_color #f2f4f7;
+@define-color popover_bg_color #23252b;
+@define-color popover_fg_color #f2f4f7;
+
+window.prism-window {
+    background-color: transparent;
+    color: #f2f4f7;
+}
+
+.prism-main-canvas {
+    background-color: #1e1e20;
+}
+
+.prism-inspector-pane {
+    background-color: rgba(15, 18, 24, 0.84);
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.035);
+}
+
+.prism-sidebar-pane {
+    background-color: rgba(15, 18, 24, 0.86);
+    border-right: 1px solid rgba(255, 255, 255, 0.085);
+}
+
+/* Floating Glass Pills & Toolbar Controls */
+button.prism-pill-btn,
+menubutton.prism-pill-menu > button {
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    color: #ebedf0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+button.prism-pill-btn:hover,
+menubutton.prism-pill-menu > button:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.20);
+}
+
+button.prism-pill-btn:active,
+button.prism-pill-btn:checked,
+menubutton.prism-pill-menu > button:active,
+menubutton.prism-pill-menu > button:checked {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Unified Triple-Icon Capsule */
+box.prism-pill-capsule {
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+box.prism-pill-capsule > button,
+box.prism-pill-capsule > togglebutton {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: #ebedf0;
+}
+
+box.prism-pill-capsule > button:hover,
+box.prism-pill-capsule > togglebutton:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    background-image: none;
+}
+
+box.prism-pill-capsule > button:active,
+box.prism-pill-capsule > togglebutton:active {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+box.prism-pill-capsule > togglebutton:checked {
+    background-color: rgba(155, 232, 69, 0.24);
+    background-image: none;
+    color: #9be845;
+}
+
+/* Signature Lime Add Instance Circle */
+button.prism-add-btn {
+    background-color: #9be845;
+    background-image: none;
+    color: #131c08;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 2px 12px rgba(155, 232, 69, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+button.prism-add-btn:hover {
+    background-color: #aef062;
+    background-image: none;
+    box-shadow: 0 3px 16px rgba(155, 232, 69, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* Group Headers */
+button.prism-group-header:hover {
+    background-color: rgba(255, 255, 255, 0.045);
+    background-image: none;
+}
+
+.prism-group-title,
+.prism-group-chevron {
+    color: rgba(235, 238, 245, 0.58);
+}
+
+.prism-group-rule {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Instance Tile Selection Pill */
+.prism-instance-flow > flowboxchild:hover {
+    background-color: rgba(255, 255, 255, 0.045);
+}
+
+.prism-instance-flow > flowboxchild:selected {
+    background-color: transparent;
+}
+
+.prism-instance-label {
+    color: #f0f2f5;
+    background-color: transparent;
+}
+
+.prism-instance-flow > flowboxchild:selected .prism-instance-label,
+.prism-instance-tile.selected .prism-instance-label {
+    background-color: #9be845;
+    color: #131c08;
+    font-weight: 600;
+    box-shadow: 0 2px 10px rgba(155, 232, 69, 0.24);
+}
+
+.prism-instance-icon-frame {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+}
+
+/* Bottom-Left Floating Account Pill */
+menubutton.prism-account-pill > button {
+    background-color: rgba(54, 56, 62, 0.84);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f3f5f8;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+menubutton.prism-account-pill > button:hover {
+    background-color: rgba(70, 73, 81, 0.92);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Inspector Controls */
+button.prism-inspector-hero-btn:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    background-image: none;
+}
+
+.prism-inspector-title {
+    color: #ffffff;
+}
+
+button.prism-inspector-title-btn:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+    background-image: none;
+}
+
+button.prism-launch-side-btn,
+menubutton.prism-launch-side-menu > button {
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    color: #ebedf0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+button.prism-launch-side-btn:hover,
+menubutton.prism-launch-side-menu > button:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    background-image: none;
+}
+
+button.prism-launch-side-btn:disabled,
+menubutton.prism-launch-side-menu > button:disabled {
+    opacity: 0.42;
+}
+
+button.prism-launch-side-btn.kill-active {
+    background-color: rgba(229, 83, 83, 0.24);
+    background-image: none;
+    border-color: rgba(229, 83, 83, 0.55);
+    color: #ff7b7b;
+}
+
+button.prism-action-tile:hover {
+    background-color: rgba(255, 255, 255, 0.075);
+    background-image: none;
+}
+
+.prism-action-label {
+    color: rgba(235, 238, 245, 0.62);
+}
+
+button.prism-action-tile:hover .prism-action-label {
+    color: rgba(245, 247, 250, 0.92);
+}
+
+.prism-meta-version {
+    color: #f2f4f7;
+}
+
+.prism-meta-line {
+    color: rgba(220, 224, 232, 0.48);
+}
+
+/* Search Entry */
+.prism-search-entry {
+    background-color: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f2f4f7;
+}
+
+.prism-search-entry:focus-within {
+    border-color: #9be845;
+    box-shadow: 0 0 0 2px rgba(155, 232, 69, 0.22);
+}
+
+/* Interior Navigation & Cards */
+.prism-nav-list > row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.prism-nav-list > row:selected {
+    background-color: #9be845;
+    color: #131c08;
+    font-weight: 600;
+}
+
+.prism-card-box {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+}
+
+.prism-badge-pill {
+    background-color: rgba(155, 232, 69, 0.18);
+    color: #9be845;
+}
+
+.prism-badge-pill.neutral {
+    background-color: rgba(255, 255, 255, 0.09);
+    color: rgba(240, 242, 246, 0.78);
+}
+
+.prism-badge-pill.danger {
+    background-color: rgba(229, 83, 83, 0.22);
+    color: #ff7b7b;
+}
+
+/* Accent Buttons & Switches (explicit overrides so custom user GTK themes don't bleed into Default mode) */
+button.suggested-action,
+.suggested-action {
+    background-color: #9be845;
+    background-image: none;
+    color: #131c08;
+    border-color: rgba(255, 255, 255, 0.20);
+    font-weight: 600;
+}
+
+button.suggested-action:hover,
+.suggested-action:hover {
+    background-color: #aef062;
+    background-image: none;
+    color: #131c08;
+}
+
+button.suggested-action:active,
+.suggested-action:active {
+    background-color: #88d633;
+    background-image: none;
+    color: #131c08;
+}
+
+button.destructive-action {
+    background-color: #e55353;
+    background-image: none;
+    color: #ffffff;
+}
+
+button.flat.destructive-action {
+    background-color: transparent;
+    background-image: none;
+    color: #f06565;
+}
+
+switch:checked {
+    background-color: #9be845;
+    background-image: none;
+}
+
+switch:checked > slider {
+    background-color: #131c08;
+}
+
+scale > trough > highlight {
+    background-color: #9be845;
+    background-image: none;
+}
+
+progressbar > trough > progress {
+    background-color: #9be845;
+    background-image: none;
+}
+
+popover > contents {
+    background-color: rgba(31, 33, 39, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.prism-log-view {
+    background-color: #141519;
+    color: #e4e7ec;
+}

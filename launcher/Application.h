@@ -185,6 +185,7 @@ class Application : public QApplication {
     InstanceWindow* showInstanceWindow(MinecraftInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
     ViewLogWindow* showLogWindow();
+    void startGtkStartup();
 
     void updateIsRunning(bool running);
     bool updatesAreAllowed() const;
