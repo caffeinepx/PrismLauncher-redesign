@@ -34,7 +34,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install build dependencies
+      - name: Install system build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -47,12 +47,6 @@ jobs:
             git \
             openjdk-17-jdk-headless \
             extra-cmake-modules \
-            qt6-base-dev \
-            qt6-5compat-dev \
-            libqt6svg6-dev \
-            libqt6svg6 \
-            qt6-image-formats-plugins \
-            qmake6 \
             libgtk-4-dev \
             libadwaita-1-dev \
             libglib2.0-dev-bin \
@@ -62,13 +56,20 @@ jobs:
             libtomlplusplus-dev \
             zlib1g-dev \
             libgl1-mesa-dev \
+            libxkbcommon-dev \
+            libdbus-1-dev \
+            libwebp-dev \
             patchelf \
             scdoc \
             curl \
             file
-          sudo apt-get install -y --no-install-recommends libqt6networkauth6-dev || \
-            sudo apt-get install -y --no-install-recommends qt6-networkauth-dev
           sudo apt-get install -y --no-install-recommends libgamemode-dev || true
+
+      - name: Install Qt 6.8.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          modules: 'qtnetworkauth qt5compat qtimageformats'
 
       - name: Configure CMake (GTK4 UI)
         env:
@@ -78,6 +79,7 @@ jobs:
             -DCMAKE_C_COMPILER=gcc-14 \
             -DCMAKE_CXX_COMPILER=g++-14 \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="${Qt6_DIR}" \
             -DLauncher_GTK4_UI=ON \
             -DLauncher_BUILD_PLATFORM=linux-gtk4
 
@@ -85,6 +87,9 @@ jobs:
         run: cmake --build build -j"$(nproc)"
 
       - name: Run unit & GTK smoke tests
+        env:
+          LD_LIBRARY_PATH: "${{ env.Qt6_DIR }}/lib"
+          QT_PLUGIN_PATH: "${{ env.Qt6_DIR }}/plugins"
         run: ctest --test-dir build --output-on-failure
 
       - name: Download appimagetool
@@ -96,6 +101,7 @@ jobs:
       - name: Package Portable, Non-Portable & AppImage
         env:
           APPIMAGETOOL: /tmp/appimagetool
+          LD_LIBRARY_PATH: "${{ env.Qt6_DIR }}/lib"
         run: |
           chmod +x scripts/package_portable_linux.sh
           ./scripts/package_portable_linux.sh build dist
