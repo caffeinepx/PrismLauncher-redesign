@@ -255,7 +255,11 @@ if [[ -n "${APPIMAGETOOL_BIN}" && -x "${APPIMAGETOOL_BIN}" ]]; then
     cp -f "${NONPORTABLE_DIR}/share/applications/org.prismlauncher.PrismLauncher.desktop" "${APPDIR}/org.prismlauncher.PrismLauncher.desktop"
     if [[ -f "${NONPORTABLE_DIR}/share/icons/hicolor/scalable/apps/org.prismlauncher.PrismLauncher.svg" ]]; then
         cp -f "${NONPORTABLE_DIR}/share/icons/hicolor/scalable/apps/org.prismlauncher.PrismLauncher.svg" "${APPDIR}/org.prismlauncher.PrismLauncher.svg"
-        ln -sf "org.prismlauncher.PrismLauncher.svg" "${APPDIR}/.DirIcon"
+    fi
+    # appimagetool requires .DirIcon to be a PNG; an SVG symlink is rejected.
+    if [[ -f "program_info/org.prismlauncher.PrismLauncher_256.png" ]]; then
+        cp -f "program_info/org.prismlauncher.PrismLauncher_256.png" "${APPDIR}/org.prismlauncher.PrismLauncher.png"
+        ln -sf "org.prismlauncher.PrismLauncher.png" "${APPDIR}/.DirIcon"
     fi
     cat > "${APPDIR}/AppRun" <<'EOF'
 #!/usr/bin/env bash
