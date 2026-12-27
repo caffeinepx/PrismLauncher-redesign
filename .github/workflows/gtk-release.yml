@@ -73,7 +73,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
-          modules: 'qtnetworkauth qt5compat qtimageformats qtsvg'
+          modules: 'qtnetworkauth qt5compat qtimageformats'  # qtsvg is not an aqt module name; it is installed automatically as a dependency
 
       - name: Configure CMake (GTK4 UI)
         env:
