@@ -49,7 +49,6 @@ jobs:
             extra-cmake-modules \
             qt6-base-dev \
             qt6-5compat-dev \
-            qt6-networkauth-dev \
             libqt6svg6-dev \
             libqt6svg6 \
             qt6-image-formats-plugins \
@@ -63,11 +62,13 @@ jobs:
             libtomlplusplus-dev \
             zlib1g-dev \
             libgl1-mesa-dev \
-            libgamemode-dev \
             patchelf \
             scdoc \
             curl \
             file
+          sudo apt-get install -y --no-install-recommends libqt6networkauth6-dev || \
+            sudo apt-get install -y --no-install-recommends qt6-networkauth-dev
+          sudo apt-get install -y --no-install-recommends libgamemode-dev || true
 
       - name: Configure CMake (GTK4 UI)
         env:
